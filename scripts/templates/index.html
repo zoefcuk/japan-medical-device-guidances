@@ -6,14 +6,19 @@
 <title>PMDA 医療機器関連通知 検索DB</title>
 <style>
   :root {
-    --bg: #f7f8fa;
+    --bg: #f5f7fb;
     --panel: #ffffff;
-    --border: #d8dde6;
+    --border: #d4dae4;
+    --border-soft: #e7eaf0;
     --text: #1d2129;
-    --muted: #6b7280;
+    --muted: #5e6776;
     --accent: #1f3a8a;
     --accent-soft: #e6ecff;
     --hit: #fff3a5;
+    --pill-bg: #eef2fb;
+    --pill-text: #1f3a8a;
+    --header-bg: #16265e;
+    --side-w: 50%;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -23,152 +28,307 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans",
                  "Yu Gothic", "Meiryo", sans-serif;
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-x: hidden;
   }
+
+  /* ===== Header ===== */
   header {
-    background: var(--accent);
+    background: var(--header-bg);
     color: #fff;
-    padding: 14px 20px;
+    padding: 12px 18px;
     display: flex;
     align-items: baseline;
     gap: 14px;
     flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 30;
   }
-  header h1 { margin: 0; font-size: 18px; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
   header .meta { font-size: 12px; opacity: 0.85; }
   header a { color: #ffd; }
-  main {
-    max-width: 1200px;
-    margin: 16px auto;
-    padding: 0 16px;
+
+  /* ===== Layout ===== */
+  .app {
+    display: flex;
+    min-height: calc(100vh - 50px);
   }
+  .list-pane {
+    flex: 1 1 auto;
+    min-width: 0;
+    transition: padding-right 0.18s ease;
+  }
+  .list-pane.with-side { padding-right: 0; }
+  main {
+    max-width: 1100px;
+    margin: 14px auto;
+    padding: 0 14px;
+  }
+  .app.peek-open .list-pane main {
+    margin-left: 0;
+    margin-right: 0;
+    max-width: none;
+    padding: 14px 18px;
+  }
+
+  /* ===== Filter Panel ===== */
   .panel {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
+    border-radius: 8px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(20, 30, 60, 0.04);
   }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 720px) { .controls { grid-template-columns: 1fr; } }
   label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   input[type="text"], input[type="date"], select {
     width: 100%;
-    padding: 6px 8px;
+    padding: 6px 9px;
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 5px;
     background: #fff;
-    font-size: 14px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  input:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
   }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .row > * { flex: 1 1 auto; }
+  details > summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 4px 0;
+    user-select: none;
+  }
+  details > summary:hover { color: var(--text); }
+  details[open] > summary { margin-bottom: 8px; }
   .checkbox-list {
-    max-height: 220px; overflow: auto;
+    max-height: 240px; overflow: auto;
     border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 6px 8px;
+    border-radius: 5px;
+    padding: 8px 10px;
     background: #fff;
-    column-count: 2;
+    column-count: 2; column-gap: 16px;
   }
   @media (max-width: 720px) { .checkbox-list { column-count: 1; } }
   .checkbox-list label {
     display: block; font-size: 13px; color: var(--text);
-    margin-bottom: 2px; cursor: pointer;
-    break-inside: avoid;
+    margin-bottom: 3px; cursor: pointer; break-inside: avoid;
   }
-  .checkbox-list input { margin-right: 6px; }
-  .hit-summary { font-size: 13px; color: var(--muted); margin: 4px 2px 12px; }
+  .checkbox-list input { margin-right: 6px; vertical-align: -1px; }
   .clear-btn {
     background: transparent; border: 1px solid var(--border);
-    border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 12px;
+    border-radius: 5px; padding: 4px 11px; cursor: pointer; font-size: 12px;
+    color: var(--text);
   }
-  .clear-btn:hover { background: var(--accent-soft); }
+  .clear-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
   .scope-toggle {
-    font-size: 12px; color: var(--muted); margin-top: 4px;
+    font-size: 12px; color: var(--muted); margin-top: 6px;
   }
   .scope-toggle label { display: inline-block; margin-right: 12px; cursor: pointer; }
+  .small { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+  .help { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-  table.results {
-    width: 100%;
-    border-collapse: collapse;
+  /* ===== Result list ===== */
+  .hit-summary {
+    font-size: 13px; color: var(--muted); margin: 4px 2px 10px;
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  .hit-summary strong { color: var(--text); font-weight: 600; }
+  .results-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .result-card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 7px;
     overflow: hidden;
+    box-shadow: 0 1px 2px rgba(20, 30, 60, 0.04);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: border-color 0.12s, background 0.12s;
   }
-  table.results th, table.results td {
-    text-align: left;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    vertical-align: top;
+  .result-card:hover { background: #fafbff; border-left-color: var(--accent); }
+  .result-card.active {
+    border-left-color: var(--accent);
+    background: #f1f5ff;
   }
-  table.results th {
-    background: #f1f3f8;
+  .result-head {
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: 105px 1fr;
+    gap: 4px 14px;
+    align-items: baseline;
+  }
+  .col-date {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-size: 12.5px;
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: start;
+    padding-top: 2px;
+  }
+  .col-main { grid-column: 2; min-width: 0; }
+  .row-title {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .row-meta {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  }
+  .row-meta .number { color: var(--text); font-variant-numeric: tabular-nums; }
+  .row-cats {
+    display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px;
+  }
+  .cat-pill, .src-pill {
+    display: inline-block;
+    border-radius: 10px;
+    padding: 0px 8px;
+    font-size: 11px;
+    line-height: 1.7;
+    white-space: nowrap;
+  }
+  .cat-pill { background: var(--pill-bg); color: var(--pill-text); }
+  .src-pill { background: #f3eedf; color: #6b561a; }
+  .snippet {
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: #f9faff;
+    border: 1px dashed var(--border-soft);
+    border-radius: 4px;
     font-size: 12px;
     color: var(--muted);
-    font-weight: 600;
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
+    line-height: 1.5;
+    word-break: break-word;
   }
-  table.results tr:last-child td { border-bottom: none; }
-  table.results tr.notice-row { cursor: pointer; }
-  table.results tr.notice-row:hover { background: var(--accent-soft); }
-  table.results tr.detail-row { background: #f9fafe; }
-  td.col-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  td.col-id { color: var(--muted); white-space: nowrap; font-size: 12px; }
-  td.col-number { font-size: 12px; color: var(--muted); }
-  td.col-title { font-weight: 500; }
-  td.col-cats { font-size: 12px; }
-  .cat-pill {
-    display: inline-block;
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: 10px;
-    padding: 1px 8px;
-    margin: 1px 2px 1px 0;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-  .detail-body {
-    padding: 12px 14px;
-    border-left: 3px solid var(--accent);
+
+  /* ===== Side peek panel ===== */
+  .side-peek {
+    position: fixed;
+    top: 0; right: -100%;
+    width: var(--side-w);
+    height: 100vh;
     background: #fff;
+    border-left: 1px solid var(--border);
+    box-shadow: -4px 0 18px rgba(20,30,60,0.10);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    transition: right 0.22s ease;
+  }
+  .side-peek.open { right: 0; }
+  .side-peek-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; gap: 8px; align-items: flex-start;
+    background: linear-gradient(to bottom, #fafbff, #fff);
+  }
+  .side-peek-title {
+    flex: 1; min-width: 0;
+  }
+  .side-peek-title h2 {
+    margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.45;
+  }
+  .side-peek-meta {
+    font-size: 11.5px; color: var(--muted);
+    margin-top: 4px; display: flex; flex-wrap: wrap;
+    gap: 3px 10px; align-items: center;
+  }
+  .side-peek-meta .number { color: var(--text); font-variant-numeric: tabular-nums; }
+  .side-peek-meta a { color: var(--accent); text-decoration: none; }
+  .side-peek-meta a:hover { text-decoration: underline; }
+  .side-peek-cats { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; }
+  .side-peek-close {
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 8px; cursor: pointer; font-size: 13px;
+    color: var(--muted); flex: 0 0 auto;
+  }
+  .side-peek-close:hover { background: var(--accent-soft); color: var(--text); }
+  .side-peek-tabs {
+    padding: 0 16px; border-bottom: 1px solid var(--border-soft);
+    display: flex; gap: 0;
+  }
+  .side-peek-tab {
+    padding: 8px 14px; border: none; background: transparent;
+    cursor: pointer; font-size: 13px; color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .side-peek-tab:hover { color: var(--text); }
+  .side-peek-tab.active {
+    color: var(--accent); border-bottom-color: var(--accent); font-weight: 600;
+  }
+  .side-peek-body {
+    flex: 1; min-height: 0; position: relative;
+    overflow: hidden;
+  }
+  .pdf-container, .text-container {
+    position: absolute; inset: 0;
+    display: none;
+  }
+  .side-peek.tab-pdf .pdf-container { display: block; }
+  .side-peek.tab-text .text-container { display: block; }
+  .pdf-container iframe {
+    width: 100%; height: 100%; border: 0;
+  }
+  .pdf-fallback {
+    padding: 24px; text-align: center; color: var(--muted);
     font-size: 13px;
   }
-  .detail-body .body-text {
-    background: #fafaf6;
-    border: 1px solid var(--border);
-    padding: 10px;
-    border-radius: 4px;
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 12px;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    max-height: 540px;
-    overflow: auto;
+  .pdf-fallback a {
+    display: inline-block; margin-top: 10px;
+    padding: 7px 14px; background: var(--accent); color: #fff;
+    text-decoration: none; border-radius: 5px;
   }
-  .detail-body a { color: var(--accent); }
-  .detail-body .meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .text-container {
+    overflow: auto; padding: 14px 18px;
+  }
+  .body-text {
+    font-size: 13.5px; line-height: 1.85; color: #232730;
+    white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .body-text p { margin: 0 0 0.85em; }
+  .body-text p:last-child { margin-bottom: 0; }
+
+  /* Backdrop on narrow screens */
+  .side-peek-backdrop {
+    position: fixed; inset: 0; background: rgba(20,30,60,0.25);
+    z-index: 35; opacity: 0; pointer-events: none;
+    transition: opacity 0.22s;
+  }
+  @media (max-width: 900px) {
+    :root { --side-w: 100%; }
+    .side-peek-backdrop.show { opacity: 1; pointer-events: auto; }
+  }
+
   .hit-mark {
-    background: var(--hit);
-    border-radius: 2px;
-    padding: 0 1px;
+    background: var(--hit); border-radius: 2px; padding: 0 1px;
   }
   .pager {
     display: flex; gap: 8px; align-items: center; justify-content: center;
     margin: 14px 0; font-size: 13px;
   }
   .pager button {
-    padding: 4px 10px; border: 1px solid var(--border); background: #fff;
-    border-radius: 4px; cursor: pointer;
+    padding: 4px 11px; border: 1px solid var(--border); background: #fff;
+    border-radius: 5px; cursor: pointer; color: var(--text);
   }
+  .pager button:hover:not([disabled]) { background: var(--accent-soft); }
   .pager button[disabled] { opacity: 0.4; cursor: default; }
   .empty {
-    padding: 28px; text-align: center; color: var(--muted);
-  }
-  .help {
-    font-size: 12px; color: var(--muted); margin-top: 6px;
+    padding: 32px; text-align: center; color: var(--muted);
+    background: var(--panel);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
   }
 </style>
 </head>
@@ -178,6 +338,9 @@
   <span class="meta" id="build-meta"></span>
   <span class="meta">出典: <a href="https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/devices/0039.html" target="_blank" rel="noopener">PMDA 医療機器関連通知</a></span>
 </header>
+
+<div class="app" id="app">
+<div class="list-pane">
 <main>
   <section class="panel">
     <div class="controls">
@@ -201,27 +364,69 @@
         <div class="help">空欄の場合は制限なし</div>
       </div>
     </div>
-    <div style="margin-top: 12px;">
-      <label>カテゴリ（チェックしたカテゴリのいずれかを含む通知に絞り込み）</label>
+
+    <details style="margin-top: 12px;" open>
+      <summary>カテゴリ（チェックしたカテゴリで絞り込み）</summary>
       <div id="category-list" class="checkbox-list"></div>
-      <div class="row" style="margin-top: 6px;">
+      <div class="row" style="margin-top: 8px;">
         <button class="clear-btn" id="cat-all">全選択</button>
         <button class="clear-btn" id="cat-none">全解除</button>
-        <label style="margin-left: auto; font-size: 12px; color: var(--muted);">
+        <label class="small">
           <input type="checkbox" id="cat-and"> AND条件で絞り込む
         </label>
       </div>
-    </div>
-    <div class="row" style="margin-top: 10px;">
+    </details>
+
+    <details style="margin-top: 8px;">
+      <summary>掲載元ページで絞り込み</summary>
+      <div id="source-list" class="checkbox-list"></div>
+      <div class="row" style="margin-top: 8px;">
+        <button class="clear-btn" id="src-all">全選択</button>
+        <button class="clear-btn" id="src-none">全解除</button>
+      </div>
+    </details>
+
+    <div class="row" style="margin-top: 12px;">
       <button class="clear-btn" id="reset-all">条件をリセット</button>
+      <span class="small">並び順:
+        <select id="sort-key" style="display:inline-block; width:auto; padding:3px 8px;">
+          <option value="date_desc">発出日（新しい順）</option>
+          <option value="date_asc">発出日（古い順）</option>
+          <option value="title">タイトル順</option>
+        </select>
+      </span>
     </div>
   </section>
 
   <div class="hit-summary" id="hit-summary"></div>
 
-  <div id="result-area"></div>
+  <div id="result-area" class="results-wrap"></div>
   <div class="pager" id="pager"></div>
 </main>
+</div>
+</div>
+
+<div class="side-peek-backdrop" id="side-backdrop"></div>
+<aside class="side-peek tab-pdf" id="side-peek" aria-hidden="true">
+  <div class="side-peek-head">
+    <div class="side-peek-title">
+      <h2 id="sp-title"></h2>
+      <div class="side-peek-meta" id="sp-meta"></div>
+      <div class="side-peek-cats" id="sp-cats"></div>
+    </div>
+    <button class="side-peek-close" id="sp-close" title="閉じる (Esc)">×</button>
+  </div>
+  <div class="side-peek-tabs">
+    <button class="side-peek-tab active" data-tab="pdf">PDF原本</button>
+    <button class="side-peek-tab" data-tab="text">本文（抽出テキスト）</button>
+  </div>
+  <div class="side-peek-body">
+    <div class="pdf-container" id="sp-pdf-container"></div>
+    <div class="text-container">
+      <div class="body-text" id="sp-body-text"></div>
+    </div>
+  </div>
+</aside>
 
 <script>
 "use strict";
@@ -229,20 +434,26 @@
 const PAGE_SIZE = 25;
 const state = {
   notices: [],
+  byId: {},
   categories: {},
+  sourceLabels: {},
   filtered: [],
   page: 1,
-  expandedId: null,
+  activeId: null,
+  tab: "pdf",
 };
 
 async function loadData() {
-  const [info, data, cats] = await Promise.all([
+  const [info, data, cats, sources] = await Promise.all([
     fetch("build_info.json").then(r => r.json()).catch(() => null),
     fetch("data.json").then(r => r.json()),
     fetch("categories.json").then(r => r.json()),
+    fetch("source_pages.json").then(r => r.json()).catch(() => ({})),
   ]);
   state.notices = data;
+  state.byId = Object.fromEntries(data.map(n => [n.id, n]));
   state.categories = cats;
+  state.sourceLabels = sources;
   if (info) {
     const dt = new Date(info.built_at);
     document.getElementById("build-meta").textContent =
@@ -250,39 +461,54 @@ async function loadData() {
   }
 }
 
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function escapeAttr(s) { return escapeHtml(s); }
+
 function renderCategoryList() {
   const wrap = document.getElementById("category-list");
   const counts = {};
-  for (const n of state.notices) {
-    for (const c of n.categories) counts[c] = (counts[c] || 0) + 1;
-  }
+  for (const n of state.notices) for (const c of n.categories) counts[c] = (counts[c] || 0) + 1;
   const cats = Object.keys(state.categories);
   wrap.innerHTML = cats.map(c => `
     <label title="${escapeHtml(state.categories[c]?.description || "")}">
-      <input type="checkbox" class="cat-cb" value="${escapeHtml(c)}">
-      ${escapeHtml(c)} <span style="color:#888;">(${counts[c] || 0})</span>
-    </label>
-  `).join("");
-  wrap.querySelectorAll(".cat-cb").forEach(el => {
-    el.addEventListener("change", refilter);
-  });
+      <input type="checkbox" class="cat-cb" value="${escapeAttr(c)}">
+      ${escapeHtml(c)} <span style="color:#999;">(${counts[c] || 0})</span>
+    </label>`).join("");
+  wrap.querySelectorAll(".cat-cb").forEach(el => el.addEventListener("change", refilter));
+}
+
+function renderSourceList() {
+  const wrap = document.getElementById("source-list");
+  const labels = Object.keys(state.sourceLabels);
+  if (labels.length === 0) { wrap.innerHTML = "<i>掲載元情報なし</i>"; return; }
+  wrap.innerHTML = labels.map(l => `
+    <label>
+      <input type="checkbox" class="src-cb" value="${escapeAttr(l)}">
+      ${escapeHtml(l)} <span style="color:#999;">(${state.sourceLabels[l]})</span>
+    </label>`).join("");
+  wrap.querySelectorAll(".src-cb").forEach(el => el.addEventListener("change", refilter));
 }
 
 function selectedCategories() {
   return Array.from(document.querySelectorAll(".cat-cb:checked")).map(e => e.value);
 }
-
-function tokenizeQuery(q) {
-  return (q || "").trim().split(/\s+/).filter(Boolean);
+function selectedSources() {
+  return Array.from(document.querySelectorAll(".src-cb:checked")).map(e => e.value);
 }
+function tokenizeQuery(q) { return (q || "").trim().split(/\s+/).filter(Boolean); }
 
 function refilter() {
-  const q = document.getElementById("q").value;
-  const tokens = tokenizeQuery(q).map(t => t.toLowerCase());
+  const tokens = tokenizeQuery(document.getElementById("q").value).map(t => t.toLowerCase());
   const dFrom = document.getElementById("date-from").value;
   const dTo = document.getElementById("date-to").value;
   const cats = selectedCategories();
   const catAnd = document.getElementById("cat-and").checked;
+  const srcs = selectedSources();
   const scopeTitle = document.getElementById("scope-title").checked;
   const scopeNumber = document.getElementById("scope-number").checked;
   const scopeBody = document.getElementById("scope-body").checked;
@@ -291,11 +517,12 @@ function refilter() {
     if (dFrom && (!n.issued_date || n.issued_date < dFrom)) return false;
     if (dTo && (!n.issued_date || n.issued_date > dTo)) return false;
     if (cats.length > 0) {
-      if (catAnd) {
-        for (const c of cats) if (!n.categories.includes(c)) return false;
-      } else {
-        if (!cats.some(c => n.categories.includes(c))) return false;
-      }
+      if (catAnd) { for (const c of cats) if (!n.categories.includes(c)) return false; }
+      else { if (!cats.some(c => n.categories.includes(c))) return false; }
+    }
+    if (srcs.length > 0) {
+      const lbls = (n.source_pages || []).map(s => s.label);
+      if (!srcs.some(s => lbls.includes(s))) return false;
     }
     if (tokens.length === 0) return true;
     const haystack = [
@@ -303,134 +530,101 @@ function refilter() {
       scopeNumber ? n.number : "",
       scopeBody ? n.body_text : "",
     ].join("\n").toLowerCase();
-    for (const tok of tokens) {
-      if (!haystack.includes(tok)) return false;
-    }
+    for (const tok of tokens) if (!haystack.includes(tok)) return false;
     return true;
   });
 
-  // 発出日（降順）→ ID（降順）でソート
+  const sortKey = document.getElementById("sort-key").value;
   state.filtered.sort((a, b) => {
-    const da = a.issued_date || "";
-    const db = b.issued_date || "";
-    if (da !== db) return db.localeCompare(da);
-    return (b.id || "").localeCompare(a.id || "");
+    if (sortKey === "title") return a.title.localeCompare(b.title, "ja");
+    const da = a.issued_date || "", db = b.issued_date || "";
+    const cmp = da.localeCompare(db);
+    if (sortKey === "date_asc") return cmp || a.id.localeCompare(b.id);
+    return -cmp || b.id.localeCompare(a.id);
   });
   state.page = 1;
   renderResults();
 }
 
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
 function highlight(text, tokens) {
+  if (!text) return "";
   if (!tokens || tokens.length === 0) return escapeHtml(text);
-  let out = escapeHtml(text);
-  // 長い順に置換（部分文字列マッチの取り合いを避ける）
-  const sorted = [...tokens].sort((a, b) => b.length - a.length);
-  for (const tok of sorted) {
-    if (!tok) continue;
-    const re = new RegExp(escapeRegex(tok), "gi");
-    out = out.replace(re, m => `<span class="hit-mark">${m}</span>`);
-  }
-  return out;
+  const sorted = [...tokens].sort((a, b) => b.length - a.length).filter(Boolean);
+  if (sorted.length === 0) return escapeHtml(text);
+  const re = new RegExp(sorted.map(escapeRegex).join("|"), "gi");
+  return escapeHtml(text).replace(re, m => `<span class="hit-mark">${m}</span>`);
 }
 
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function snippet(body, tokens, length = 240) {
-  if (!body) return "";
-  if (!tokens || tokens.length === 0) {
-    return body.slice(0, length).replace(/\n+/g, " ");
-  }
+function snippetForBody(body, tokens, maxLen = 220) {
+  if (!body || !tokens || tokens.length === 0) return "";
   const lower = body.toLowerCase();
-  let firstHit = -1;
+  let firstIdx = -1;
   for (const tok of tokens) {
     const idx = lower.indexOf(tok);
-    if (idx >= 0 && (firstHit < 0 || idx < firstHit)) firstHit = idx;
+    if (idx >= 0 && (firstIdx < 0 || idx < firstIdx)) firstIdx = idx;
   }
-  if (firstHit < 0) return body.slice(0, length).replace(/\n+/g, " ");
-  const start = Math.max(0, firstHit - 60);
-  return (start > 0 ? "…" : "") +
-    body.slice(start, start + length).replace(/\n+/g, " ") +
-    (start + length < body.length ? "…" : "");
+  if (firstIdx < 0) return "";
+  const start = Math.max(0, firstIdx - 50);
+  const end = Math.min(body.length, start + maxLen);
+  const slice = body.slice(start, end).replace(/\n+/g, " ");
+  return (start > 0 ? "…" : "") + slice + (end < body.length ? "…" : "");
+}
+
+function paragraphize(text, tokens) {
+  if (!text) return "(本文未取得)";
+  const paras = text.split(/\n{2,}/);
+  return paras.map(p => `<p>${highlight(p, tokens)}</p>`).join("");
 }
 
 function renderResults() {
   const tokens = tokenizeQuery(document.getElementById("q").value).map(t => t.toLowerCase());
   const total = state.filtered.length;
-  document.getElementById("hit-summary").textContent =
-    total === 0 ? "該当なし" : `${total} 件ヒット`;
-  const area = document.getElementById("result-area");
+  const summary = document.getElementById("hit-summary");
   if (total === 0) {
-    area.innerHTML = `<div class="panel empty">条件に該当する通知がありません。</div>`;
+    summary.innerHTML = "該当なし";
+    document.getElementById("result-area").innerHTML = `<div class="empty">条件に該当する通知がありません。</div>`;
     document.getElementById("pager").innerHTML = "";
     return;
   }
+  summary.innerHTML = `<strong>${total}</strong> 件ヒット`;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (state.page > pages) state.page = pages;
   const start = (state.page - 1) * PAGE_SIZE;
   const slice = state.filtered.slice(start, start + PAGE_SIZE);
 
-  let html = `
-    <table class="results">
-      <thead>
-        <tr>
-          <th style="width: 105px;">発出日</th>
-          <th style="width: 110px;">番号</th>
-          <th>タイトル</th>
-          <th style="width: 220px;">カテゴリ</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
+  let html = "";
   for (const n of slice) {
     const cats = (n.categories || []).map(c =>
       `<span class="cat-pill">${escapeHtml(c)}</span>`).join("");
+    const srcs = (n.source_pages || []).map(s =>
+      `<span class="src-pill">${escapeHtml(s.label)}</span>`).join("");
+    const sn = snippetForBody(n.body_text, tokens);
+    const snippetHtml = sn ? `<div class="snippet">${highlight(sn, tokens)}</div>` : "";
+    const isActive = state.activeId === n.id;
     html += `
-      <tr class="notice-row" data-id="${escapeHtml(n.id)}">
-        <td class="col-date">${escapeHtml(n.issued_date || "")}</td>
-        <td class="col-number">${highlight(n.number || "", tokens)}</td>
-        <td class="col-title">${highlight(n.title || "", tokens)}</td>
-        <td class="col-cats">${cats}</td>
-      </tr>
-    `;
-    if (state.expandedId === n.id) {
-      const en = n.english_pdf_url
-        ? `／ <a href="${escapeHtml(n.english_pdf_url)}" target="_blank" rel="noopener">English Version</a>`
-        : "";
-      html += `
-        <tr class="detail-row">
-          <td colspan="4">
-            <div class="detail-body">
-              <div class="meta">
-                ${escapeHtml(n.id)} ／ 発出日 ${escapeHtml(n.issued_date || "—")} ／
-                番号 ${escapeHtml(n.number || "—")} ／
-                <a href="${escapeHtml(n.pdf_url)}" target="_blank" rel="noopener">PDF原本を開く</a>
-                ${en}
-              </div>
-              <div style="margin-bottom: 6px;">
-                ${(n.categories || []).map(c => `<span class="cat-pill">${escapeHtml(c)}</span>`).join("")}
-              </div>
-              <div class="body-text">${highlight(n.body_text || "(本文未取得)", tokens)}</div>
+      <div class="result-card${isActive ? " active" : ""}" data-id="${escapeAttr(n.id)}" tabindex="0">
+        <div class="result-head">
+          <div class="col-date">${escapeHtml(n.issued_date || "—")}</div>
+          <div class="col-main">
+            <div class="row-title">${highlight(n.title || "(タイトル不明)", tokens)}</div>
+            <div class="row-meta">
+              ${n.number ? `<span class="number">${highlight(n.number, tokens)}</span>` : ""}
             </div>
-          </td>
-        </tr>
-      `;
-    }
+            ${(cats || srcs) ? `<div class="row-cats">${cats}${srcs}</div>` : ""}
+            ${snippetHtml}
+          </div>
+        </div>
+      </div>`;
   }
-  html += `</tbody></table>`;
+  const area = document.getElementById("result-area");
   area.innerHTML = html;
-  area.querySelectorAll("tr.notice-row").forEach(row => {
-    row.addEventListener("click", () => {
-      const id = row.getAttribute("data-id");
-      state.expandedId = (state.expandedId === id) ? null : id;
-      renderResults();
+  area.querySelectorAll(".result-card").forEach(el => {
+    el.addEventListener("click", () => openPeek(el.getAttribute("data-id")));
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openPeek(el.getAttribute("data-id"));
+      }
     });
   });
   renderPager(pages);
@@ -442,50 +636,139 @@ function renderPager(pages) {
   pager.innerHTML = `
     <button id="prev" ${state.page <= 1 ? "disabled" : ""}>前へ</button>
     <span>${state.page} / ${pages}</span>
-    <button id="next" ${state.page >= pages ? "disabled" : ""}>次へ</button>
-  `;
+    <button id="next" ${state.page >= pages ? "disabled" : ""}>次へ</button>`;
   document.getElementById("prev").addEventListener("click", () => {
-    state.page = Math.max(1, state.page - 1);
-    renderResults();
+    state.page = Math.max(1, state.page - 1); renderResults();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   document.getElementById("next").addEventListener("click", () => {
-    state.page = Math.min(pages, state.page + 1);
-    renderResults();
+    state.page = Math.min(pages, state.page + 1); renderResults();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+function openPeek(id) {
+  const n = state.byId[id];
+  if (!n) return;
+  state.activeId = id;
+  const peek = document.getElementById("side-peek");
+  const app = document.getElementById("app");
+
+  document.getElementById("sp-title").textContent = n.title || "(タイトル不明)";
+  const meta = [];
+  if (n.issued_date) meta.push(`<span>発出日 ${escapeHtml(n.issued_date)}</span>`);
+  if (n.number) meta.push(`<span class="number">${escapeHtml(n.number)}</span>`);
+  meta.push(`<span>${escapeHtml(n.id)}</span>`);
+  if (n.pdf_url) meta.push(`<a href="${escapeAttr(n.pdf_url)}" target="_blank" rel="noopener">PMDAで開く ↗</a>`);
+  if (n.english_pdf_url) meta.push(`<a href="${escapeAttr(n.english_pdf_url)}" target="_blank" rel="noopener">English ↗</a>`);
+  for (const s of (n.source_pages || [])) {
+    meta.push(`<a href="${escapeAttr(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label)} ↗</a>`);
+  }
+  document.getElementById("sp-meta").innerHTML = meta.join('<span style="color:#c0c5cf;">·</span>');
+
+  const cats = (n.categories || []).map(c => `<span class="cat-pill">${escapeHtml(c)}</span>`).join("");
+  const srcs = (n.source_pages || []).map(s => `<span class="src-pill">${escapeHtml(s.label)}</span>`).join("");
+  document.getElementById("sp-cats").innerHTML = cats + srcs;
+
+  // PDF embed
+  const pdfBox = document.getElementById("sp-pdf-container");
+  pdfBox.innerHTML = "";
+  if (n.pdf_local) {
+    const ifr = document.createElement("iframe");
+    ifr.src = n.pdf_local + "#zoom=page-width";
+    ifr.title = n.title || "PDF";
+    pdfBox.appendChild(ifr);
+  } else if (n.pdf_url) {
+    pdfBox.innerHTML = `
+      <div class="pdf-fallback">
+        PDFは同梱されていません（このリポジトリでは原本配信が無効です）。
+        <br><a href="${escapeAttr(n.pdf_url)}" target="_blank" rel="noopener">PMDA で PDF を開く</a>
+      </div>`;
+  } else {
+    pdfBox.innerHTML = `<div class="pdf-fallback">PDFが取得できませんでした。</div>`;
+  }
+
+  const tokens = tokenizeQuery(document.getElementById("q").value).map(t => t.toLowerCase());
+  document.getElementById("sp-body-text").innerHTML = paragraphize(n.body_text || "", tokens);
+
+  peek.classList.add("open");
+  peek.setAttribute("aria-hidden", "false");
+  app.classList.add("peek-open");
+  document.getElementById("side-backdrop").classList.add("show");
+
+  // Update active card highlight
+  document.querySelectorAll(".result-card").forEach(c => {
+    c.classList.toggle("active", c.getAttribute("data-id") === id);
+  });
+}
+
+function closePeek() {
+  const peek = document.getElementById("side-peek");
+  const app = document.getElementById("app");
+  peek.classList.remove("open");
+  peek.setAttribute("aria-hidden", "true");
+  app.classList.remove("peek-open");
+  document.getElementById("side-backdrop").classList.remove("show");
+  state.activeId = null;
+  document.querySelectorAll(".result-card").forEach(c => c.classList.remove("active"));
+  // Stop loading PDF
+  document.getElementById("sp-pdf-container").innerHTML = "";
+}
+
+function setTab(name) {
+  state.tab = name;
+  const peek = document.getElementById("side-peek");
+  peek.classList.remove("tab-pdf", "tab-text");
+  peek.classList.add("tab-" + name);
+  document.querySelectorAll(".side-peek-tab").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-tab") === name);
   });
 }
 
 function bindEvents() {
   ["q", "date-from", "date-to"].forEach(id =>
     document.getElementById(id).addEventListener("input", refilter));
-  ["scope-title", "scope-number", "scope-body", "cat-and"].forEach(id =>
+  ["scope-title", "scope-number", "scope-body", "cat-and", "sort-key"].forEach(id =>
     document.getElementById(id).addEventListener("change", refilter));
   document.getElementById("cat-all").addEventListener("click", () => {
-    document.querySelectorAll(".cat-cb").forEach(c => c.checked = true);
-    refilter();
+    document.querySelectorAll(".cat-cb").forEach(c => c.checked = true); refilter();
   });
   document.getElementById("cat-none").addEventListener("click", () => {
-    document.querySelectorAll(".cat-cb").forEach(c => c.checked = false);
-    refilter();
+    document.querySelectorAll(".cat-cb").forEach(c => c.checked = false); refilter();
+  });
+  document.getElementById("src-all").addEventListener("click", () => {
+    document.querySelectorAll(".src-cb").forEach(c => c.checked = true); refilter();
+  });
+  document.getElementById("src-none").addEventListener("click", () => {
+    document.querySelectorAll(".src-cb").forEach(c => c.checked = false); refilter();
   });
   document.getElementById("reset-all").addEventListener("click", () => {
     document.getElementById("q").value = "";
     document.getElementById("date-from").value = "";
     document.getElementById("date-to").value = "";
     document.querySelectorAll(".cat-cb").forEach(c => c.checked = false);
+    document.querySelectorAll(".src-cb").forEach(c => c.checked = false);
     document.getElementById("cat-and").checked = false;
     document.getElementById("scope-title").checked = true;
     document.getElementById("scope-number").checked = true;
     document.getElementById("scope-body").checked = true;
-    state.expandedId = null;
+    document.getElementById("sort-key").value = "date_desc";
     refilter();
+  });
+  document.getElementById("sp-close").addEventListener("click", closePeek);
+  document.getElementById("side-backdrop").addEventListener("click", closePeek);
+  document.querySelectorAll(".side-peek-tab").forEach(btn => {
+    btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab")));
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.activeId) closePeek();
   });
 }
 
 (async () => {
   await loadData();
   renderCategoryList();
+  renderSourceList();
   bindEvents();
   refilter();
 })();

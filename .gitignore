@@ -1,13 +1,16 @@
-# ビルド成果物（GitHub Pages にデプロイする site/ は別ブランチで管理する想定）
+# Python関連
 __pycache__/
 *.pyc
 .venv/
 venv/
 
-# 大量のPDFキャッシュとOCR中間生成物はリポジトリに含めない
+# 元データ収集の中間生成物（再生成可能）
 pdfs/
 data/ocr_cache/
 data/ocr_page_cache/
+
+# site/pdfs/ は GitHub Pages に配信するため、除外しない（リポジトリに含める）
+!site/pdfs/
 
 # ローカルの作業ファイル
 *.tmp

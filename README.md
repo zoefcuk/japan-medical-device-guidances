@@ -1,16 +1,41 @@
 # PMDA 医療機器関連通知 検索DB
 
-PMDA（独立行政法人 医薬品医療機器総合機構）が公開している、医療機器関連通知のページに掲載されているPDF通知を、ブラウザ上でキーワード検索・カテゴリ絞り込み・日付範囲指定によって検索できるようにする静的サイト一式である。
+PMDA（独立行政法人 医薬品医療機器総合機構）が公開している、医療機器関連通知のページ及び関連サブページに掲載されているPDF通知を、ブラウザ上でキーワード検索・カテゴリ絞り込み・日付範囲指定・掲載元ページ絞り込みによって検索できるようにする静的サイト一式である。
 
-対象ページ: <https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/devices/0039.html>
+メインページ: <https://www.pmda.go.jp/review-services/drug-reviews/about-reviews/devices/0039.html>
+
+巡回対象のサブページ:
+- 医療機器等条件付き承認制度（/devices/0042.html）
+- 再製造単回使用医療機器（/devices/0044.html）
+- 臨床試験の試験成績に関する資料の提出範囲（/devices/0045.html）
+- 一部変更に伴う軽微変更手続き（/devices/0043.html）
+- プログラム医療機器（/devices/0053.html）
+- QMS適合性調査（/qms/0003.html）
+- 非臨床試験（/inspections/devices/0004.html）
+- GCP（医療機器）（/inspections/devices/0006.html）
+- GPSP（医療機器）（/inspections/devices/0008.html）
+- GLP施設調査（/inspections/drugs/0009.html）
+- 添付文書（/safety/consultation-for-mah/0002.html）
+- 外国製造業者の登録（/foreign-mfr/0010.html）
+- 誤接続防止コネクタ（/medical-safety-info/0185.html）
 
 ## 主な機能
 
-- 通知の **タイトル・番号・本文・発出日・カテゴリ** を対象としたAND検索
+- 通知の **タイトル・番号・本文・発出日・カテゴリ・掲載元ページ** を対象としたAND検索
 - カテゴリは複数付与でき、絞り込みは OR 条件と AND 条件を切替可能
-- ヒットしたキーワードは結果テーブル及び詳細ペインでハイライト表示
-- 各通知から PMDA の PDF 原本（及び English Version がある場合はそのリンク）に直接遷移可能
-- すべて静的ファイル（HTML / JSON）のみで構成され、GitHub Pages 等にそのまま公開可能
+- 掲載元ページ（メインページ／プログラム関係／添付文書／QMS等）でも絞り込み可能
+- ヒットしたキーワードはタイトル・番号・本文・スニペットの全てでハイライト表示
+- 通知行をクリックすると **画面右半分にサイドピーク**（Notion風）が開き、**PDF原本を直接プレビュー** 表示
+- サイドピーク内ではタブ切替で「PDF原本」と「本文（抽出テキスト）」を行き来可能
+- Esc キー又は背景クリックでサイドピークを閉じられる
+- 各通知から PMDA の PDF 原本（及び English Version がある場合はそのリンク）にも直接遷移可能
+- すべて静的ファイル（HTML / JSON / PDF）のみで構成され、GitHub Pages 等にそのまま公開可能
+
+## PDFサイドピークについて
+
+PMDA が配信するPDFは `X-Frame-Options: SAMEORIGIN` が付与されているため、外部サイトからの iframe 直接埋め込みが拒否される。これを回避するため、本リポジトリでは取得したPDFを `site/pdfs/` 配下に同梱し、GitHub Pages から **同一オリジンで再配信** する方式を採用している。重複する内容のPDFは MD5 ハッシュで検出して 1 ファイルに統合しているため、ストレージ消費を抑えている（同一内容の通知が複数の掲載元に登場するケースに対応）。
+
+PDFを同梱しない構成にしたい場合は、`scripts/05_build_site.py` の `bundle_pdfs()` 呼び出しをスキップするよう改修するか、`data.json` の `pdf_local` を空文字に置換すれば、PMDA のリンクへの遷移のみで動作する（サイドピーク内では「PDFは同梱されていません」表示となる）。
 
 ## ディレクトリ構成
 
@@ -40,8 +65,16 @@ pmda-db/
     index.html
     data.json
     categories.json
+    source_pages.json
     build_info.json
+    pdfs/                               原本PDF（同一オリジン配信用）
+      <id>.pdf
+      ...
 ```
+
+### リポジトリのサイズについて
+
+PDFを同梱する関係で、`site/pdfs/` だけで概ね **300〜400 MB** ほどの容量になる。GitHub の推奨上限は 1 GB / リポジトリであるため十分収まるが、初回 `git push` には数分かかる場合がある。Git LFS を使えば push を分割できるが、無料枠は帯域 1 GB/月に制限されるため、通常のレポジトリ管理を推奨する。
 
 ## 動作要件
 
