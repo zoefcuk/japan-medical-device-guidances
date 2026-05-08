@@ -1,0 +1,14 @@
+# ビルド成果物（GitHub Pages にデプロイする site/ は別ブランチで管理する想定）
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 大量のPDFキャッシュとOCR中間生成物はリポジトリに含めない
+pdfs/
+data/ocr_cache/
+data/ocr_page_cache/
+
+# ローカルの作業ファイル
+*.tmp
+.DS_Store
